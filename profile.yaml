@@ -3,12 +3,12 @@
 
 # ── Search Sources ──────────────────────────────────────────────
 sources:
-  # Layer 1: Authoritative policy sources (trust_bonus: +20)
+  # Layer 1: Authoritative policy sources
   policy:
     queries:
       - "水利部 政策 标准 最新"
       - "住建部 供水 排水 政策"
-    time_range: "week"    # Options: day, week, month
+    time_range: "week"
     limit_per_query: 5
 
   # Layer 2: Industry breadth (8 dimensions)
@@ -25,7 +25,7 @@ sources:
     time_range: "week"
     limit_per_query: 5
 
-  # Layer 3: Procurement verification (cross-check required)
+  # Layer 3: Procurement verification
   procurement:
     queries:
       - "智慧水务 采购 site:ccgp.gov.cn"
@@ -33,70 +33,52 @@ sources:
     time_range: "week"
     limit_per_query: 3
 
+# ── Core Keywords (used by score.py for domain matching) ───────
+keywords:
+  - "智慧水务"
+  - "数字孪生"
+  - "供水管网"
+  - "排水管网"
+  - "污水处理"
+  - "水利工程"
+  - "水质监测"
+  - "漏损控制"
+  - "水环境治理"
+  - "海绵城市"
+  - "二次供水"
+  - "水务信息化"
+
 # ── Scoring Engine ──────────────────────────────────────────────
 scoring:
-  threshold: 60    # Minimum score to appear in briefing (0-100)
+  threshold: 60
+  action_keywords:
+    - "招标"
+    - "中标"
+    - "政策"
+    - "签约"
+    - "采购"
+    - "入围"
+    - "落地"
+    - "启动"
 
   dimensions:
     actionability:
-      weight: 0.30
-      # What to look for:
-      #   tender/bid notice → 30 (can bid)
-      #   policy window → 25 (can prepare)
-      #   partnership → 20 (can reach out)
-      #   funding → 15 (can track)
-      #   pure info → 0
-
+      weight: 30
     signal_strength:
-      weight: 0.25
-      # Anchor detection (regex bonuses):
-      anchors:
-        - pattern: "\\d+(\\.\\d+)?万|\\d+亿"       # Monetary amount
-          bonus: 15
-        - pattern: "SL/[TG]?\\d+|GB/|CJ/|JG/"     # Standard IDs
-          bonus: 20
-        - pattern: "CN\\d+"                          # Patent numbers
-          bonus: 15
-        - pattern: "首个|唯一|首次|最大|突破|典型"    # Breakthrough keywords
-          bonus: 20
-        - pattern: "\\d{6}\\.(SH|SZ|BJ)"            # Stock codes
-          bonus: 10
-
-    timeliness:
-      weight: 0.20
-      tiers:
-        - "< 24h": 100
-        - "< 48h": 70
-        - "< 7d": 40
-        - ">= 7d": 0
-
+      weight: 25
+    recency:
+      weight: 20
     verifiability:
-      weight: 0.15
-      # Points: has_amount(25) + has_entity(25) + has_doc_id(25) + has_url(25)
-
+      weight: 15
     domain_match:
-      weight: 0.10
-      core_keywords:
-        - "水务"
-        - "水利"
-        - "供水"
-        - "排水"
-        - "管网"
-        - "水表"
-        - "漏损"
-        - "数字孪生"
-        - "泵站"
-        - "水厂"
-        - "污水"
-        - "节水"
-      # hit_3+ → 100, hit_2 → 80, hit_1 → 60, hit_0 → 20
+      weight: 10
 
 # ── Section Budgets ─────────────────────────────────────────────
 sections:
   policy:
     icon: "📜"
     name: "政策动态"
-    budget: [1, 2]       # min 1, max 2
+    budget: [1, 2]
     must_have: "政策|标准|规范|条例|办法|规划|意见|通知"
     must_not_have: "招聘|培训|展会"
 
@@ -106,29 +88,19 @@ sections:
     budget: [2, 3]
     must_have: "中标|招标|成交|采购|签约|工程"
     must_not_have: "废标|流标|询价"
-    min_amount_wan: 100  # Minimum project value in 万元 (10k CNY)
+    min_amount_wan: 100
 
   tech:
     icon: "🔬"
     name: "技术趋势"
     budget: [1, 2]
     must_have: "数字孪生|AI|大模型|IoT|智能|专利|开源|鸿蒙|BIM"
-    validation: "Must have product/platform/patent deployment, not concept only"
 
   industry:
     icon: "📢"
     name: "行业动态"
     budget: [1, 3]
     must_not_have: "招聘|培训|会议通知|展会"
-    prefer_trend: true   # Prioritize items that are part of a trend
-
-# ── Trend Detection ─────────────────────────────────────────────
-trends:
-  threshold: 2          # N related items to form a trend signal
-  bonus: 15             # Extra score for trend items
-  cluster_by:
-    - "entity"          # Same company/org
-    - "keyword_overlap" # >50% keyword overlap
 
 # ── Noise Filter ────────────────────────────────────────────────
 noise_patterns:
@@ -142,20 +114,3 @@ output:
   title: "🌊 智慧水务简报"
   footer: "Water Radar · Auto-generated"
   save_path: "./output/water-briefing-{date}.md"
-
-  # Choose your delivery channel:
-  delivery:
-    type: "markdown"    # markdown | lark | slack | telegram | email
-
-    # Uncomment and configure your channel:
-    # lark:
-    #   app_id: "YOUR_APP_ID"
-    #   user_id: "YOUR_USER_ID"
-    # slack:
-    #   webhook_url: "YOUR_WEBHOOK_URL"
-    # telegram:
-    #   bot_token: "YOUR_BOT_TOKEN"
-    #   chat_id: "YOUR_CHAT_ID"
-    # email:
-    #   smtp_host: "smtp.gmail.com"
-    #   to: "you@email.com"

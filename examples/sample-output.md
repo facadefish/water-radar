@@ -1,75 +1,57 @@
-# Example: Water Radar Briefing Output
+# 智慧水务商机雷达 (Water Radar)
 
-Below is a real output from Water Radar, delivered as a Feishu (Lark) interactive card.
+## 1. 运行流程 (Workflow)
 
----
+1. **搜索阶段**: 执行 `python3 scripts/search.py` 获取行业最新资讯。
+2. **评分阶段**: `cat results.json | python3 scripts/score.py` 对资讯进行多维打分。
+3. **AI 总结**: 将高分结果交给 AI Agent，由其进行内容理解、深度解析与最终排版。
 
-🌊 智慧水务简报 2026-04-09
+## 2. 评分逻辑 (Scoring Logic)
 
----
-**📜 政策动态**
+系统通过五个维度的加权计算得出总分（满分 100）：
 
-**1. 水利部："十五五"一体化推进水利标准化、计量、检验检测**
-水利部科技工作会议明确将同构完善水利技术标准体系。2024-2025年已立项"急用先行"标准254项，完成777项评估。江苏获批建设全国首个丰水地区先进节水技术创新中心。
-[来源→](https://finance.sina.com.cn/roll/2026-04-03/doc-inhteimm3940431.shtml)
+| 维度 | 权重 | 核心逻辑 |
+| :--- | :--- | :--- |
+| **行动性 (Actionability)** | 30% | 关键词检测（招标、中标、政策、签约、资金等） |
+| **信号强度 (Signal)** | 25% | 正则匹配金额、标准号、专利号、突破性词汇等 |
+| **时效性 (Recency)** | 20% | 基于发布时间的衰减评分 |
+| **可验证性 (Verifiability)** | 15% | 检查金额、实体名称、文档编号及链接完整性 |
+| **领域匹配 (Domain)** | 10% | 核心行业关键词命中数 |
 
-**2. 《水利工程建设项目质量管理规范》（SL/T865-2026）发布**
-规范大中型水利工程新建项目质量管理活动，推动BIM/数字孪生在施工质量监管中应用。
-[来源→](https://down.waizi.org.cn/sl/27061.html)
+> **阈值提示**: 总分 $\ge$ 60 分将被标记为“高价值商机”。
 
----
-**💼 项目商机**
+## 3. 示例输出 (Sample Output)
 
-**1. 万州区旧城供水管网改造工程（三期）招标**
-甲方：重庆长江水务有限公司 | 省级城市管网改造重点项目，土建及安装公开招标中
-[详情→](https://ggzyjyjgj.cq.gov.cn/xmxx/002007/20260402/6b89924a-a493-49a9-bede-dca24677d837.html)
+### 原始数据输入
+```json
+[
+  {
+    "title": "某市水务工程招标公告",
+    "summary": "关于建设XX污水处理厂的招标公告...",
+    "url": "http://example.com/123",
+    "source": "中国招标网",
+    "date": "2024-04-09 10:00:00"
+  }
+]
+```
 
-**2. 三川智慧中标长兴启越水务采购**
-金额：200.84万元 | 甲方：浙江长兴启越水务 | 智能水表及计量设备
-[详情→](https://finance.sina.com.cn/stock/relnews/cn-2026-04-03/doc-inhtferc8899951.shtml)
-
-**3. 山科智能中标慈溪自来水采购项目**
-甲方：慈溪市自来水有限公司 | 智能远传水表+水务管网控制机
-[详情→](https://www.popcj.com/depth/7717102604420965)
-
----
-**🔬 技术趋势**
-
-**1. 威派格申请"大模型+水务工单智能体"专利**
-公开号CN121787874A，将LLM与水务运维结合，实现工单智能分派、异常识别、处置建议自动生成
-[详情→](https://www.163.com/dy/article/KPM4C8OC0519QIKK.html)
-
-**2. 福州数字孪生供水调度系统入选2025智慧水务典型案例**
-以供水管网数字孪生为基座，综合IoT+大数据+AI，构建新一代调度体系
-[详情→](https://ilangosh.com/news/169b19899632.html)
-
----
-**📢 行业动态**
-
-**1. 武汉水务集团100%股权整合完成**
-武汉控股(600168)：市城投将水务集团80%股权无偿划转至信城集团，实现水务资产100%归集
-[详情→](https://caifuhao.eastmoney.com/news/20260408114045529483520)
-
-**2. 菏泽水务213.99亿净资产划转至市国资委**
-与武汉水务重组呼应，反映地方水务资产加速整合趋势
-[详情→](https://news.qq.com/rain/a/20260408A01NUK00)
-
----
-Water Radar · Auto-generated
-
----
-
-## Scoring Breakdown (for reference)
-
-| Item | Action | Signal | Time | Verify | Match | **Total** |
-|------|--------|--------|------|--------|-------|-----------|
-| 水利部十五五标准化 | 25 | 35 | 40 | 75 | 80 | **47.5→+trend** |
-| SL/T865-2026 发布 | 25 | 45 | 40 | 100 | 60 | **54→+trend** |
-| 万州管网改造招标 | 30 | 30 | 70 | 75 | 80 | **53→+trend** |
-| 三川智慧中标 200万 | 30 | 30 | 70 | 75 | 60 | **51** |
-| 威派格专利 CN121787874A | 20 | 40 | 70 | 100 | 60 | **54** |
-| 福州数字孪生典型案例 | 20 | 35 | 70 | 50 | 80 | **47.5→+trend** |
-| 武汉水务股权整合 | 20 | 35 | 40 | 75 | 60 | **45→+trend** |
-| 菏泽水务214亿划转 | 20 | 30 | 40 | 100 | 60 | **46→+trend** |
-
-> Note: Items below threshold (60) that carry `+trend` bonus (+15) still qualify, as trend signals are prioritized.
+### 评分后数据
+```json
+[
+  {
+    "title": "某市水务工程招标公告",
+    "summary": "关于建设XX污水处理厂的招标公告...",
+    "url": "http://example.com/123",
+    "source": "中国招标网",
+    "date": "2024-04-09 10:00:00",
+    "score": 85,
+    "score_breakdown": {
+      "actionability": 30,
+      "signal_strength": 15,
+      "recency": 20,
+      "verifiability": 10,
+      "domain_match": 10
+    }
+  }
+]
+```

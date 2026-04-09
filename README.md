@@ -1,230 +1,100 @@
-# Water Radar 🌊
+# 🌊 Water Radar
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+Automated intelligence gathering and signal scoring for the water (水务) industry.
 
-**Water Radar** is an AI agent skill that delivers a daily smart-water industry intelligence briefing — automatically scanning policy updates, procurement opportunities, tech trends, and market moves.
+## Installation
 
-> Stop drowning in information. Get 3-8 actionable signals delivered daily.
-
-## What you get
-
-Every morning (or on-demand), your AI agent delivers a structured briefing like this:
-
+```bash
+git clone https://github.com/facadefish/water-radar.git
+cd water-radar
+./scripts/setup.sh
 ```
-🌊 智慧水务简报 2026-04-09
 
-📜 政策动态
-1. 水利部："十五五"一体化推进水利标准化
-   2024-2025年已立项标准254项，完成777项评估
-   [来源→](https://...)
-
-💼 项目商机
-1. 万州区旧城供水管网改造工程（三期）招标
-   甲方：重庆长江水务 | 省级重点项目，公开招标中
-   [详情→](https://...)
-
-🔬 技术趋势
-1. 威派格申请"大模型+水务工单智能体"专利
-   公开号CN121787874A，LLM+水务运维
-   [详情→](https://...)
-
-📢 行业动态
-1. 武汉水务集团100%股权整合完成
-   [详情→](https://...)
-```
+Requires **Python 3.9+**. No API key required for scoring. For direct search mode, set `FIRECRAWL_API_KEY`.
 
 ## Quick Start
 
-### 1. Install
-
 ```bash
-# Clone
-git clone https://github.com/mengjian-github/water-radar.git
+# Step 1: Generate search tasks
+./venv/bin/python3 scripts/search.py
 
-# For Hermes / OpenClaw — copy to skills directory
-cp -r water-radar/ ~/.hermes/skills/active/water-radar/
+# Step 2: Execute searches manually or via AI agent, save results to raw_news.json
 
-# For Claude / GPT / other agents — add SKILL.md to your system prompt
+# Step 3: Score and filter
+cat raw_news.json | ./venv/bin/python3 scripts/score.py > scored_news.json
+
+# Or direct mode (needs FIRECRAWL_API_KEY):
+./venv/bin/python3 scripts/search.py --direct 2>/dev/null | ./venv/bin/python3 scripts/score.py > scored_news.json
 ```
 
-### 2. Configure
+## How Scoring Works
 
-Edit `profile.yaml` to set your preferences:
+Each news item is evaluated across 5 weighted dimensions (total 100 points):
 
-```yaml
-# Minimum project value to include (万元 / 10k CNY)
-min_amount_wan: 100
+| Dimension | Weight | Signals |
+|-----------|--------|---------|
+| Actionability | 30% | Tender/award keywords, policy, partnership, funding |
+| Signal Strength | 25% | Monetary amounts, standard IDs, breakthrough terms |
+| Recency | 20% | Time decay (<24h full, <48h 70%, <7d 40%) |
+| Verifiability | 15% | Verifiable amounts, entities, document IDs, URLs |
+| Domain Match | 10% | Core water industry keyword hit count |
 
-# How many items per section (range)
-policy_budget: [1, 2]
-project_budget: [2, 3]
-tech_budget: [1, 2]
-industry_budget: [1, 3]
-
-# Delivery channel (see Configuration section)
-delivery:
-  type: "markdown"   # markdown | lark | slack | telegram | email
-```
-
-### 3. Run
-
-Tell your agent:
-
-> "Generate today's water industry briefing"
-
-Or set up a daily scheduled task.
-
-## How it works
-
-```
-┌──────────────┐     ┌───────────────┐     ┌──────────────┐     ┌──────────────┐
-│  3-Layer     │     │  5-Dimension  │     │  Section     │     │  Quality     │
-│  Search      │────▶│  Scoring      │────▶│  Allocation  │────▶│  Gate        │
-│              │     │  (0-100)      │     │  (4 sections)│     │  (5 checks)  │
-└──────────────┘     └───────────────┘     └──────────────┘     └──────────────┘
-```
-
-### Search: 3 layers, 8 dimensions
-
-| Layer | What it searches | Trust level |
-|-------|-----------------|-------------|
-| **Authoritative** | Government portals, ministry announcements | High (+20 bonus) |
-| **Industry** | 8 keyword dimensions across news media | Neutral |
-| **Verification** | Procurement platforms (CCGP, etc.) | Requires cross-check (-10) |
-
-8 search dimensions: tenders/awards · digital twin · AI+water · supply/drainage/leakage · IT standards · business deals · open-source/IoT · international reference
-
-### Scoring: 5 dimensions, weighted
-
-| Dimension | Weight | What it measures |
-|-----------|--------|------------------|
-| **Actionability** | 30% | Can you act? (bid → can bid, policy → can prepare) |
-| **Signal Strength** | 25% | How big? (budget, authority level, breakthrough) |
-| **Timeliness** | 20% | Is the window still open? |
-| **Verifiability** | 15% | Can you verify? (document ID, amount, entity name) |
-| **Domain Match** | 10% | How relevant to smart water? |
-
-**Threshold: 60/100** — anything below gets discarded.
-
-Signal strength uses **anchor detection** — regex patterns that catch verifiable data points:
-
-| Anchor | Example | Bonus |
-|--------|---------|-------|
-| Monetary amount | `200.84万元`, `213.99亿` | +15 |
-| Standard ID | `SL/T865-2026`, `GB/T 50095` | +20 |
-| Patent number | `CN121787874A` | +15 |
-| Breakthrough word | `首个`, `唯一`, `首次`, `最大` | +20 |
-| Stock code | `(600168.SH)` | +10 |
-
-### Quality gate (always enforced)
-
-Before delivery, every item must pass:
-- ✅ Has at least one verifiable anchor
-- ✅ Meets the scoring threshold (no padding)
-- ✅ Link is valid and clickable
-- ✅ Not a duplicate of another item
-- ✅ Sourced from real search results (no hallucination)
+**Threshold**: Items scoring ≥ 60 pass. Noise (recruitment, ads, exhibitions) is auto-excluded.
 
 ## Configuration
 
-### `profile.yaml` — Full reference
+Edit `profile.yaml` to customize everything:
 
 ```yaml
-# ── Search Sources ──────────────────────────────────
+# Search queries — grouped by source layer
 sources:
-  policy_queries:        # Layer 1: Government/authority
-    - "水利部 政策 标准 最新"
-    - "住建部 供水 排水 政策"
-    time_range: "week"   # Past 7 days
+  policy:
+    queries: ["水利部 政策 标准 最新"]
+  industry:
+    queries: ["智慧水务 中标 招标 成交", "水务 AI 大模型 应用"]
+  procurement:
+    queries: ["智慧水务 采购 site:ccgp.gov.cn"]
 
-  industry_queries:      # Layer 2: Industry breadth
-    - "智慧水务 中标 招标 成交"
-    - "智慧水务 数字孪生 平台 项目"
-    - "水务 AI 大模型 应用"
-    - "供水 排水 漏损 智能化"
-    - "水利部 信息化 标准 规范"
-    - "水务公司 融资 合作 签约"
-    - "智慧水务 开源 鸿蒙 物联网"
-    - "water smart meter leak detection"
-    time_range: "week"
-
-  procurement_queries:   # Layer 3: Cross-verification
-    - "智慧水务 采购 site:ccgp.gov.cn"
-    - "水务 招标 site:bidcenter.com.cn"
-    time_range: "week"
-
-# ── Scoring ─────────────────────────────────────────
+# Scoring — adjust threshold and weights
 scoring:
-  threshold: 60          # Minimum score to include
-  # Weights: Actionability 0.30 | Signal 0.25 | Time 0.20 | Verify 0.15 | Match 0.10
+  threshold: 60
 
-# ── Section Budgets ─────────────────────────────────
-sections:
-  policy_budget: [1, 2]       # 📜 Policy Dynamics
-  project_budget: [2, 3]      # 💼 Project Opportunities
-  tech_budget: [1, 2]         # 🔬 Tech Trends
-  industry_budget: [1, 3]     # 📢 Industry News
-
-  min_amount_wan: 100   # Minimum project value (万元)
-
-# ── Trend Detection ─────────────────────────────────
-trends:
-  threshold: 2           # 2 related items = trend signal
-  bonus: 15              # Extra score for trend items
-
-# ── Noise Filter ────────────────────────────────────
-noise:
-  - "招聘|培训|展会|广告|推广|赞助"
-
-# ── Output ──────────────────────────────────────────
-output:
-  title: "🌊 智慧水务简报 {date}"
-  footer: "Water Radar · Auto-generated"
-  save_path: "./output/water-briefing-{date}.md"
-
-  # Delivery — choose one and configure
-  delivery:
-    type: "markdown"     # markdown | lark | slack | telegram | email
-    # lark:
-    #   app_id: "YOUR_APP_ID"
-    #   user_id: "YOUR_USER_ID"
-    # slack:
-    #   webhook: "YOUR_WEBHOOK_URL"
-    # telegram:
-    #   bot_token: "YOUR_BOT_TOKEN"
-    #   chat_id: "YOUR_CHAT_ID"
-    # email:
-    #   to: "your@email.com"
+# Core keywords — for domain matching score
+keywords:
+  - "智慧水务"
+  - "数字孪生"
+  - "漏损控制"
 ```
+
+See `profiles/water-full.yaml` for all available options.
+
+## Use as an AI Agent Skill
+
+This project follows the standard agent skill format. Point your agent (Claude, GPT, OpenClaw, etc.) to the `SKILL.md` file:
+
+```
+https://github.com/facadefish/water-radar/blob/main/SKILL.md
+```
+
+The agent reads SKILL.md to understand the workflow, then orchestrates search → score → format.
 
 ## Project Structure
 
 ```
 water-radar/
-├── README.md              # This file
-├── SKILL.md               # Agent skill definition
-├── LICENSE                # MIT
-├── profile.yaml           # Configuration (edit this)
+├── SKILL.md              Agent skill definition
+├── profile.yaml          Main config
+├── scripts/
+│   ├── setup.sh          Environment setup
+│   ├── search.py         Search orchestrator
+│   └── score.py          Scoring engine
 ├── profiles/
-│   └── water-full.yaml    # Full water profile with all defaults
-└── examples/
-    └── sample-output.md   # Real briefing example
+│   └── water-full.yaml   Extended config reference
+├── examples/
+│   └── sample-output.md  Sample output
+├── requirements.txt
+└── LICENSE               MIT
 ```
-
-## Compatibility
-
-Works with any AI agent that supports:
-- **Web search** (to gather information)
-- **File write** (to save output)
-- **Message send** (to deliver briefing)
-
-Tested with: Hermes, Claude, GPT, OpenClaw, LangChain agents.
-
-## Contributing
-
-- Bug reports and PRs welcome
-- New industry profiles → new repo (this one is water-specific)
-- Keep the scoring system consistent
 
 ## License
 

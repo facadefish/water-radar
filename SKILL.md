@@ -1,183 +1,113 @@
 ---
 name: water-radar
-version: "1.0"
-description: >
-  智慧水务行业每日情报简报。自动采集政策、商机、技术、行业动态，
-  通过5维评分筛选出可行动的信号，推送结构化卡片。
-  Smart water industry daily intelligence briefing with automated scoring.
-triggers:
-  - "水务简报"
-  - "水务日报"
-  - "water briefing"
-  - "water news"
-  - "智慧水务"
-  - "water radar"
-  - "水务商机"
-tools_required:
-  - web_search
-  - file_write
-  - message_send
+description: |
+  智慧水务行业商机雷达。每天自动搜集水务行业新闻，通过5维评分引擎筛选出可行动的商机信号。
+  当用户提到以下任何场景时立即触发：水务简报、水务日报、水务新闻、智慧水务、水利政策、水务招标、
+  water briefing、water news、water radar、smart water。
+  也适用于：配置水务搜索规则、调整评分权重、导出水务行业数据集、设置每日自动采集。
+  English: A daily intelligence radar for water industry business opportunities with
+  automated search, 5-dimension scoring, and noise filtering.
 ---
 
-# Water Radar — 智慧水务情报简报
+# 🌊 Water Radar — Smart Water Intelligence Briefing
 
-## 概述
+An end-to-end pipeline for identifying high-value business signals in the water (水务) industry.
 
-自动采集智慧水务领域信息，通过评分筛选出高价值信号，生成结构化简报并推送。
+**What it does:**
+1. Searches across policy, industry, and procurement sources
+2. Scores each news item on 5 dimensions (total 100 points)
+3. Filters out noise and low-signal items (threshold: 60 points)
+4. Outputs a clean, scored JSON for AI agent to format into a briefing
 
-核心理念：**不是所有新闻都值得看，只推你能行动的事。**
+## Installation
 
-## 配置文件
-
-读取同目录下的 `profile.yaml` 获取所有参数。用户可自定义：
-- 搜索关键词和时效范围
-- 评分门槛和板块预算
-- 输出格式和推送渠道
-
-## 执行步骤
-
-### Step 1: 三层信息源搜集
-
-按优先级顺序执行搜索：
-
-**第一层：权威政策源**（trust_bonus: +20）
-- 搜索 "水利部 政策 标准 最新"
-- 搜索 "住建部 供水 排水 政策"
-- 时效：过去一周，每个关键词 5 条
-
-**第二层：行业广度搜索**（8个维度）
-- "智慧水务 中标 招标 成交" — 真实商机
-- "智慧水务 数字孪生 平台 项目" — 技术落地
-- "水务 AI 大模型 应用" — AI交叉
-- "供水 排水 漏损 智能化" — 具体场景
-- "水利部 信息化 标准 规范" — 政策标准
-- "水务公司 融资 合作 签约" — 商业动态
-- "智慧水务 开源 鸿蒙 物联网" — 技术趋势
-- "water smart meter leak detection" — 国际参考
-- 时效：过去一周，每个 5 条
-
-**第三层：采购网验证**（需交叉验证）
-- 搜索政府采购网补充商机
-- 时效：过去一周
-
-### Step 2: 5维评分（每条 0-100 分）
-
-```
-总分 = 行动性×0.30 + 信号强度×0.25 + 时效性×0.20 + 可验证性×0.15 + 领域匹配×0.10
+```bash
+git clone <repository-url>
+cd water-radar
+./scripts/setup.sh
 ```
 
-**行动性 (30%)**：
-- 有招标/中标 → 30（能投/能跟）
-- 有政策窗口 → 25（能准备）
-- 有合作签约 → 20（能联系）
-- 有融资 → 15（能关注）
-- 纯信息 → 0
+Requires Python 3.9+. Dependencies: pyyaml, requests, python-dateutil.
 
-**信号强度 (25%)** — 锚点检测：
-- 金额（XX万/XX亿）→ +15
-- 标准编号（SL/T、GB/、CJ/）→ +20
-- 专利号（CN+数字）→ +15
-- 突破性词汇（首个/唯一/首次/最大/突破/典型）→ +20
-- 股票代码（600168.SH）→ +10
+## Usage
 
-**时效性 (20%)**：
-- < 24h → 100
-- < 48h → 70
-- < 7d → 40
-- ≥ 7d → 0
+### Full Pipeline (Search → Score)
 
-**可验证性 (15%)**：
-- 有具体金额 → +25
-- 有明确机构/人名 → +25
-- 有文号/标准号/专利号 → +25
-- 有来源链接 → +25
+```bash
+# Direct mode (requires FIRECRAWL_API_KEY)
+./venv/bin/python3 scripts/search.py --direct 2>/dev/null | ./venv/bin/python3 scripts/score.py
 
-**领域匹配度 (10%)**：
-核心关键词：水务、水利、供水、排水、管网、水表、漏损、数字孪生、泵站、水厂、污水、节水
-- 命中 3+ → 100，2 → 80，1 → 60，0 → 20
-
-**入围门槛：60 分。低于此分数的丢弃。**
-
-### Step 3: 板块分配
-
-| 板块 | 条数 | 过滤条件 |
-|------|------|----------|
-| 📜 政策动态 | 1-2 | 必须含：政策/标准/规范/条例/办法/规划/意见/通知 |
-| 💼 项目商机 | 2-3 | 必须含：中标/招标/成交/采购/签约/工程；金额 > 100万 |
-| 🔬 技术趋势 | 1-2 | 必须含：数字孪生/AI/大模型/IoT/智能/专利/开源/BIM；必须有产品落地 |
-| 📢 行业动态 | 1-3 | 排除：招聘/培训/展会；优先选有趋势信号的 |
-
-按总分从高到低填充。板块可以不满额，不凑数。
-
-### Step 4: 趋势检测
-
-同一公司/机构出现 ≥ 2 次，或关键词高度重合 → 标记为趋势信号，额外加 15 分。
-趋势条目优先展示。
-
-### Step 5: 去重 + 噪声过滤
-
-- 同一事件多个来源 → 只保留评分最高的
-- 过滤噪声：招聘、培训、展会、广告、推广、赞助
-
-### Step 6: 质量门控（必须全部通过）
-
-```
-□ 每条有至少一个可验证锚点
-□ 每条达到入围门槛（无灌水）
-□ 所有链接格式正确可点击
-□ 去重完成
-□ 信息来自搜索结果（无幻觉）
+# Agent mode (outputs search task list for AI to execute)
+./venv/bin/python3 scripts/search.py
+# Agent executes the searches, collects results as JSON, then:
+./venv/bin/python3 scripts/score.py < results.json
 ```
 
-### Step 7: 格式化输出
+### Score Only (if you already have news data)
 
-```
-{card_title}
-
----
-**📜 政策动态**
-
-**1. {标题}**
-{摘要}
-[来源→]({url})
-
----
-**💼 项目商机**
-
-**1. {项目名}**
-甲方：{甲方} | {金额} | {描述}
-[详情→]({url})
-
----
-**🔬 技术趋势**
-
-**1. {标题}**
-{摘要}
-[详情→]({url})
-
----
-**📢 行业动态**
-
-**1. {标题}**
-{摘要}
-[详情→]({url})
-
----
-{footer}
+```bash
+cat my_news.json | ./venv/bin/python3 scripts/score.py
 ```
 
-**格式铁律**：
-- 不用 Markdown 标题（# / ## / ###），板块用 **emoji+名称** 加粗
-- 链接统一：政策用 [来源→]，其他用 [详情→]
-- 关键信息用 | 分隔
-- 新闻序号用 **N. 标题** 加粗
-- 末尾固定角注
+Input format (JSON array):
+```json
+[
+  {
+    "title": "XX市智慧水务平台中标公告",
+    "summary": "项目金额3200万元...",
+    "url": "https://...",
+    "source": "industry",
+    "date": "2026-04-09T10:00:00+08:00"
+  }
+]
+```
 
-### Step 8: 保存 + 推送
+Output: scored and filtered JSON array with `score` and `score_breakdown` per item.
 
-- 保存 Markdown 文件到 `output/water-briefing-{date}.md`
-- 按 profile.yaml 中配置的 delivery 方式推送
+## Scoring Dimensions
 
-## 自定义
+| Dimension | Weight | What it measures |
+|-----------|--------|-----------------|
+| 行动性 Actionability | 30% | Tender/Policy/Partnership/Funding keywords |
+| 信号强度 Signal Strength | 25% | Amounts, standard IDs, breakthrough terms |
+| 时效性 Recency | 20% | Time decay (<24h=full, <48h=70%, <7d=40%) |
+| 可验证性 Verifiability | 15% | Amounts, entities, document IDs, URLs |
+| 领域匹配 Domain Match | 10% | Core water industry keyword hits |
 
-所有参数在 `profile.yaml` 中配置，无需修改本文件。
+Items scoring ≥ 60 pass the filter. Noise (recruitment, ads, exhibitions) is auto-excluded.
+
+## Configuration
+
+Edit `profile.yaml` to customize:
+- **sources**: Search queries grouped by policy/industry/procurement layers
+- **keywords**: Core domain terms for matching score
+- **scoring.threshold**: Minimum score to include (default: 60)
+- **sections**: How to organize results into briefing sections
+- **noise_patterns**: Regex patterns for auto-exclusion
+
+See `profiles/water-full.yaml` for extended defaults with all options documented.
+
+## Project Structure
+
+```
+water-radar/
+├── SKILL.md              ← This file
+├── profile.yaml          ← Main config (sources, keywords, scoring)
+├── scripts/
+│   ├── setup.sh          ← One-command environment setup
+│   ├── search.py         ← Search orchestrator (agent or direct mode)
+│   └── score.py          ← 5-dimension scoring engine
+├── profiles/
+│   └── water-full.yaml   ← Extended config reference
+├── examples/
+│   └── sample-output.md  ← Real output example
+└── requirements.txt
+```
+
+## AI Agent's Role
+
+The scoring engine handles deterministic filtering. The AI agent handles:
+1. **Search execution** (in agent mode) — run the queries from `search.py` output
+2. **Content understanding** — interpret what each scored item means for the user
+3. **Briefing formatting** — organize scored items into sections, add analysis
+4. **Delivery** — send to the user's preferred channel (Feishu/Slack/Email/etc.)
