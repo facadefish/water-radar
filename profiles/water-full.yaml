@@ -1,0 +1,117 @@
+# Water Radar — Full Water Industry Profile
+# This file contains ALL default values with extensive comments.
+# For quick setup, edit profile.yaml instead.
+
+name: "智慧水务"
+version: "1.0"
+
+# ─── SCORING ANCHOR DETAIL ────────────────────────────────────
+# These regex patterns detect verifiable data points in news text.
+# Each match adds bonus points to the Signal Strength dimension.
+
+scoring_anchors:
+  monetary:
+    pattern: "\\d+(\\.\\d+)?万|\\d+亿"
+    bonus: 15
+    examples:
+      - "200.84万元"
+      - "213.99亿"
+    description: "Any monetary amount in Chinese units (万=10k, 亿=100M)"
+
+  standard_id:
+    pattern: "SL/[TG]?\\d+|GB/|CJ/|JG/"
+    bonus: 20
+    examples:
+      - "SL/T865-2026"
+      - "GB/T 50095"
+    description: "Chinese national or industry standard IDs"
+
+  patent:
+    pattern: "CN\\d+"
+    bonus: 15
+    examples:
+      - "CN121787874A"
+    description: "Chinese patent publication numbers"
+
+  breakthrough:
+    pattern: "首个|唯一|首次|最大|突破|典型"
+    bonus: 20
+    examples:
+      - "全国首个丰水地区节水创新中心"
+      - "首次将LLM应用于水务运维"
+    description: "Breakthrough/superlative keywords indicating significance"
+
+  stock_code:
+    pattern: "\\d{6}\\.(SH|SZ|BJ)"
+    bonus: 10
+    examples:
+      - "600168.SH"
+    description: "Chinese stock exchange codes (Shanghai/Shenzhen/Beijing)"
+
+# ─── SOURCE TRUST TIERS ──────────────────────────────────────
+# Used by the Verifiability dimension to assess source reliability.
+
+source_trust:
+  tier_1_official:
+    domains: ["gov.cn", "mwr.gov.cn", "mohurd.gov.cn", "ggzy"]
+    score: 100
+    description: "Government portals, ministry websites, public resource trading"
+
+  tier_2_financial:
+    domains: ["sina.com.cn", "eastmoney.com", "qq.com", "finance"]
+    score: 80
+    description: "Major financial media (Sina Finance, East Money, etc.)"
+
+  tier_3_tech:
+    domains: ["36kr.com", "oschina.net", "163.com"]
+    score: 70
+    description: "Tech and industry media"
+
+  tier_4_social:
+    domains: ["weixin.qq.com", "mp.weixin"]
+    score: 50
+    description: "WeChat public accounts (less verifiable)"
+
+  tier_5_other:
+    score: 30
+    description: "Other sources"
+
+# ─── SECTION FILTER DETAIL ────────────────────────────────────
+
+section_filters:
+  policy:
+    include_patterns: ["政策", "标准", "规范", "条例", "办法", "规划", "意见", "通知", "指南", "目录", "白皮书"]
+    exclude_patterns: ["招聘", "培训", "展会", "广告"]
+    quality_note: "Must include specific impact on industry, not just 'policy released'"
+
+  project:
+    include_patterns: ["中标", "招标", "成交", "采购", "签约", "工程", "成交公告", "中标候选人"]
+    exclude_patterns: ["废标", "流标", "询价", "资格预审"]
+    quality_note: "Must include: client name, amount/scale, and deadline if available"
+
+  tech:
+    include_patterns: ["数字孪生", "AI", "大模型", "IoT", "智能", "专利", "开源", "鸿蒙", "BIM", "边缘计算", "云计算", "5G"]
+    quality_note: "Must have concrete product/platform/patent with deployment evidence, not just concept"
+
+  industry:
+    exclude_patterns: ["招聘", "培训", "会议通知", "展会", "广告", "推广"]
+    quality_note: "Prefer items that form trends when combined with other signals"
+
+# ─── NOISE PATTERN DETAIL ────────────────────────────────────
+
+noise_detail:
+  recruitment:
+    patterns: ["招聘", "诚聘", "岗位", "求职", "简历"]
+    reason: "Job postings are not business intelligence"
+
+  training:
+    patterns: ["培训", "研修班", "培训班", "课程", "沙龙"]
+    reason: "Training events are promotional, not signals"
+
+  exhibition:
+    patterns: ["展会", "博览会", "展览会", "交易会", "峰会"]
+    reason: "Industry events are networking, not actionable intelligence"
+
+  advertising:
+    patterns: ["广告", "推广", "赞助", "合作招商", "冠名"]
+    reason: "Paid content, not organic signals"

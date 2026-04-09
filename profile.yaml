@@ -1,0 +1,161 @@
+# Water Radar — Configuration
+# All parameters are customizable. This file contains documented defaults.
+
+# ── Search Sources ──────────────────────────────────────────────
+sources:
+  # Layer 1: Authoritative policy sources (trust_bonus: +20)
+  policy:
+    queries:
+      - "水利部 政策 标准 最新"
+      - "住建部 供水 排水 政策"
+    time_range: "week"    # Options: day, week, month
+    limit_per_query: 5
+
+  # Layer 2: Industry breadth (8 dimensions)
+  industry:
+    queries:
+      - "智慧水务 中标 招标 成交"
+      - "智慧水务 数字孪生 平台 项目"
+      - "水务 AI 大模型 应用"
+      - "供水 排水 漏损 智能化"
+      - "水利部 信息化 标准 规范"
+      - "水务公司 融资 合作 签约"
+      - "智慧水务 开源 鸿蒙 物联网"
+      - "water smart meter leak detection"
+    time_range: "week"
+    limit_per_query: 5
+
+  # Layer 3: Procurement verification (cross-check required)
+  procurement:
+    queries:
+      - "智慧水务 采购 site:ccgp.gov.cn"
+      - "水务 招标 site:bidcenter.com.cn"
+    time_range: "week"
+    limit_per_query: 3
+
+# ── Scoring Engine ──────────────────────────────────────────────
+scoring:
+  threshold: 60    # Minimum score to appear in briefing (0-100)
+
+  dimensions:
+    actionability:
+      weight: 0.30
+      # What to look for:
+      #   tender/bid notice → 30 (can bid)
+      #   policy window → 25 (can prepare)
+      #   partnership → 20 (can reach out)
+      #   funding → 15 (can track)
+      #   pure info → 0
+
+    signal_strength:
+      weight: 0.25
+      # Anchor detection (regex bonuses):
+      anchors:
+        - pattern: "\\d+(\\.\\d+)?万|\\d+亿"       # Monetary amount
+          bonus: 15
+        - pattern: "SL/[TG]?\\d+|GB/|CJ/|JG/"     # Standard IDs
+          bonus: 20
+        - pattern: "CN\\d+"                          # Patent numbers
+          bonus: 15
+        - pattern: "首个|唯一|首次|最大|突破|典型"    # Breakthrough keywords
+          bonus: 20
+        - pattern: "\\d{6}\\.(SH|SZ|BJ)"            # Stock codes
+          bonus: 10
+
+    timeliness:
+      weight: 0.20
+      tiers:
+        - "< 24h": 100
+        - "< 48h": 70
+        - "< 7d": 40
+        - ">= 7d": 0
+
+    verifiability:
+      weight: 0.15
+      # Points: has_amount(25) + has_entity(25) + has_doc_id(25) + has_url(25)
+
+    domain_match:
+      weight: 0.10
+      core_keywords:
+        - "水务"
+        - "水利"
+        - "供水"
+        - "排水"
+        - "管网"
+        - "水表"
+        - "漏损"
+        - "数字孪生"
+        - "泵站"
+        - "水厂"
+        - "污水"
+        - "节水"
+      # hit_3+ → 100, hit_2 → 80, hit_1 → 60, hit_0 → 20
+
+# ── Section Budgets ─────────────────────────────────────────────
+sections:
+  policy:
+    icon: "📜"
+    name: "政策动态"
+    budget: [1, 2]       # min 1, max 2
+    must_have: "政策|标准|规范|条例|办法|规划|意见|通知"
+    must_not_have: "招聘|培训|展会"
+
+  project:
+    icon: "💼"
+    name: "项目商机"
+    budget: [2, 3]
+    must_have: "中标|招标|成交|采购|签约|工程"
+    must_not_have: "废标|流标|询价"
+    min_amount_wan: 100  # Minimum project value in 万元 (10k CNY)
+
+  tech:
+    icon: "🔬"
+    name: "技术趋势"
+    budget: [1, 2]
+    must_have: "数字孪生|AI|大模型|IoT|智能|专利|开源|鸿蒙|BIM"
+    validation: "Must have product/platform/patent deployment, not concept only"
+
+  industry:
+    icon: "📢"
+    name: "行业动态"
+    budget: [1, 3]
+    must_not_have: "招聘|培训|会议通知|展会"
+    prefer_trend: true   # Prioritize items that are part of a trend
+
+# ── Trend Detection ─────────────────────────────────────────────
+trends:
+  threshold: 2          # N related items to form a trend signal
+  bonus: 15             # Extra score for trend items
+  cluster_by:
+    - "entity"          # Same company/org
+    - "keyword_overlap" # >50% keyword overlap
+
+# ── Noise Filter ────────────────────────────────────────────────
+noise_patterns:
+  - "招聘|诚聘|岗位|求职"
+  - "培训|研修班|培训班|课程"
+  - "展会|博览会|展览会|交易会"
+  - "广告|推广|赞助|合作招商"
+
+# ── Output ──────────────────────────────────────────────────────
+output:
+  title: "🌊 智慧水务简报"
+  footer: "Water Radar · Auto-generated"
+  save_path: "./output/water-briefing-{date}.md"
+
+  # Choose your delivery channel:
+  delivery:
+    type: "markdown"    # markdown | lark | slack | telegram | email
+
+    # Uncomment and configure your channel:
+    # lark:
+    #   app_id: "YOUR_APP_ID"
+    #   user_id: "YOUR_USER_ID"
+    # slack:
+    #   webhook_url: "YOUR_WEBHOOK_URL"
+    # telegram:
+    #   bot_token: "YOUR_BOT_TOKEN"
+    #   chat_id: "YOUR_CHAT_ID"
+    # email:
+    #   smtp_host: "smtp.gmail.com"
+    #   to: "you@email.com"
