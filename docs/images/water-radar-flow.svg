@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="330" viewBox="0 0 960 330" role="img" aria-label="Water Radar pipeline: profile.yaml feeds search.py, which produces search tasks; an agent or Firecrawl collects raw news; score.py scores five dimensions and filters at 60; output becomes a Markdown briefing.">
+  <rect width="960" height="330" rx="16" fill="#ffffff"/>
+  <g font-family="ui-sans-serif, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif">
+    <text x="32" y="40" font-size="18" font-weight="700" fill="#0f172a">Water Radar — pipeline</text>
+    <text x="32" y="62" font-size="12.5" fill="#64748b">Config in, scored signals out. Scoring runs locally; only the search step needs a network.</text>
+
+    <!-- 1 config -->
+    <rect x="32" y="92" width="160" height="86" rx="10" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.5"/>
+    <text x="48" y="120" font-size="14" font-weight="600" fill="#0f172a">profile.yaml</text>
+    <text x="48" y="140" font-size="11.5" fill="#475569">queries · weights</text>
+    <text x="48" y="158" font-size="11.5" fill="#475569">keywords · threshold</text>
+
+    <!-- 2 search -->
+    <rect x="232" y="92" width="176" height="86" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+    <text x="248" y="120" font-size="14" font-weight="600" fill="#0f172a">scripts/search.py</text>
+    <text x="248" y="140" font-size="11.5" fill="#475569">builds search tasks</text>
+    <text x="248" y="158" font-size="11.5" fill="#475569">JSON · no API key</text>
+
+    <!-- 3 collect -->
+    <rect x="448" y="92" width="180" height="86" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+    <text x="464" y="120" font-size="14" font-weight="600" fill="#0f172a">agent / Firecrawl</text>
+    <text x="464" y="140" font-size="11.5" fill="#475569">web search &amp; fetch</text>
+    <text x="464" y="158" font-size="11.5" fill="#475569">→ raw_news.json</text>
+
+    <!-- 4 score -->
+    <rect x="668" y="80" width="260" height="110" rx="10" fill="#fff7ed" stroke="#c2410c" stroke-width="1.5"/>
+    <text x="684" y="106" font-size="14" font-weight="600" fill="#0f172a">scripts/score.py</text>
+    <text x="684" y="126" font-size="11.5" fill="#475569">actionability 30 · signal 25 · recency 20</text>
+    <text x="684" y="143" font-size="11.5" fill="#475569">verifiability 15 · domain fit 10</text>
+    <text x="684" y="167" font-size="12" font-weight="600" fill="#c2410c">threshold ≥ 60 · noise auto-excluded</text>
+
+    <!-- arrows -->
+    <g stroke="#64748b" stroke-width="1.6" fill="none">
+      <path d="M192 135 H226" marker-end="url(#a)"/>
+      <path d="M408 135 H442" marker-end="url(#a)"/>
+      <path d="M628 135 H662" marker-end="url(#a)"/>
+    </g>
+    <defs>
+      <marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0 0 L10 5 L0 10 z" fill="#64748b"/>
+      </marker>
+    </defs>
+
+    <!-- output -->
+    <rect x="232" y="232" width="352" height="56" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+    <text x="250" y="258" font-size="13" font-weight="600" fill="#0f172a">scored_news.json → Markdown briefing</text>
+    <text x="250" y="277" font-size="11.5" fill="#475569">ranked by score · each item keeps its source URL</text>
+    <path d="M798 190 V260 H592" stroke="#64748b" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+
+    <text x="32" y="300" font-size="11.5" fill="#64748b">Runs offline after collection · Python 3.9+ · MIT</text>
+  </g>
+</svg>
