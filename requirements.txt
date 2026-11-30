@@ -1,4 +1,3 @@
-requirements.txt
 pyyaml
 requests
 python-dateutil
