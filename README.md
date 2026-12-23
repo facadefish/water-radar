@@ -12,6 +12,7 @@ An open agent skill that searches 水务 sources, scores every item on five weig
 
 <p align="center">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-2f6f4e?style=flat-square"></a>
+  <a href="https://github.com/facadefish/water-radar/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/facadefish/water-radar/actions/workflows/ci.yml/badge.svg?branch=main"></a>
   <a href="#quickstart"><img alt="Python" src="https://img.shields.io/badge/python-3.9%2B-3776ab?style=flat-square"></a>
   <a href="#skill"><img alt="Agent skill" src="https://img.shields.io/badge/AI%20agent-skill-6b46c1?style=flat-square"></a>
   <a href="#faq"><img alt="No API key" src="https://img.shields.io/badge/scoring-no%20API%20key-0f766e?style=flat-square"></a>
@@ -89,6 +90,8 @@ python3 scripts/score.py raw_news.json > scored_news.json
 # or: cat raw_news.json | python3 scripts/score.py > scored_news.json
 ```
 
+Useful flags: `--threshold N` overrides the profile threshold, `--dedupe` collapses duplicate URLs or titles, and `--stats` prints a one-line summary to stderr.
+
 Direct mode, if you have a Firecrawl key (search + collect in one step):
 
 ```bash
@@ -97,6 +100,12 @@ python3 scripts/search.py --direct 2>/dev/null | python3 scripts/score.py > scor
 ```
 
 A worked example of the final briefing is in [examples/sample-output.md](examples/sample-output.md).
+
+Run the unit tests (no key needed):
+
+```bash
+python3 -m unittest discover -s tests -v
+```
 
 <a id="scoring"></a>
 ## Scoring model
@@ -160,6 +169,8 @@ water-radar/
 │   └── score.py             five-dimension scoring and filtering
 ├── profiles/water-full.yaml full configuration reference
 ├── examples/sample-output.md  example briefing
+├── tests/                   unit tests for the scoring engine
+├── .github/workflows/ci.yml CI: unit tests on Python 3.9–3.13
 ├── docs/images/             pipeline diagram
 ├── requirements.txt
 └── LICENSE                  MIT
@@ -170,9 +181,9 @@ water-radar/
 
 - The repository does not bundle a scraper: collection needs your agent or Firecrawl
 - Scoring is keyword- and regex-based, tuned for Chinese water-industry wording; other languages or verticals need their own `keywords` and query sets
-- There is no cross-source deduplication, so the same story from two outlets can appear twice
+- There is no automatic cross-source deduplication, so the same story from two outlets can appear twice; pass `--dedupe` to `score.py` to collapse items sharing a normalized URL (or title when the URL is missing)
 - Recency relies on the `date` field you supply; missing dates fall back to low recency scores
-- `--direct` mode depends on Firecrawl's CLI being installed and authenticated
+- `--direct` mode requires the optional `firecrawl` Python package (not in requirements.txt) and a `FIRECRAWL_API_KEY`
 
 <a id="faq"></a>
 ## FAQ
