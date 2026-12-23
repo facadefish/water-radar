@@ -12,6 +12,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-2f6f4e?style=flat-square"></a>
+  <a href="https://github.com/facadefish/water-radar/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/facadefish/water-radar/actions/workflows/ci.yml/badge.svg?branch=main"></a>
   <a href="#quickstart"><img alt="Python" src="https://img.shields.io/badge/python-3.9%2B-3776ab?style=flat-square"></a>
   <a href="#skill"><img alt="Agent skill" src="https://img.shields.io/badge/AI%20agent-skill-6b46c1?style=flat-square"></a>
   <a href="#faq"><img alt="无需 API Key" src="https://img.shields.io/badge/%E6%89%93%E5%88%86-%E6%97%A0%E9%9C%80%20API%20Key-0f766e?style=flat-square"></a>
@@ -89,6 +90,8 @@ python3 scripts/score.py raw_news.json > scored_news.json
 # 或：cat raw_news.json | python3 scripts/score.py > scored_news.json
 ```
 
+常用参数：`--threshold N` 临时覆盖配置阈值，`--dedupe` 合并重复的 URL 或标题，`--stats` 在 stderr 输出一行统计。
+
 如果你有 Firecrawl Key，可以一步搜索并采集：
 
 ```bash
@@ -97,6 +100,12 @@ python3 scripts/search.py --direct 2>/dev/null | python3 scripts/score.py > scor
 ```
 
 最终简报的完整示例见 [examples/sample-output.md](examples/sample-output.md)。
+
+跑单元测试（不需要任何 Key）：
+
+```bash
+python3 -m unittest discover -s tests -v
+```
 
 <a id="scoring"></a>
 ## 评分模型
@@ -160,6 +169,8 @@ water-radar/
 │   └── score.py             五维评分与过滤
 ├── profiles/water-full.yaml 完整配置参考
 ├── examples/sample-output.md 简报示例
+├── tests/                   评分引擎单元测试
+├── .github/workflows/ci.yml CI：在 Python 3.9–3.13 上跑单元测试
 ├── docs/images/             流程示意图
 ├── requirements.txt
 └── LICENSE                  MIT
@@ -170,9 +181,9 @@ water-radar/
 
 - 仓库**不含采集器**：搜索要么由你的 Agent 执行，要么走 Firecrawl
 - 评分基于关键词与正则，调校面向中文水务表述；换语言或换行业需要自己改 `keywords` 和查询
-- 没有跨来源去重，同一件事被两家媒体转载会出现两次
+- 默认不做跨来源去重，同一件事被两家媒体转载会出现两次；给 `score.py` 加 `--dedupe` 可按规范化 URL（无 URL 时用标题）合并重复条目
 - 时效性依赖你传入的 `date` 字段；缺失日期会按低时效计分
-- `--direct` 依赖本机已安装并登录 Firecrawl CLI
+- `--direct` 依赖可选的 `firecrawl` Python 包（不在 requirements.txt 内）和 `FIRECRAWL_API_KEY`
 
 <a id="faq"></a>
 ## 常见问题
